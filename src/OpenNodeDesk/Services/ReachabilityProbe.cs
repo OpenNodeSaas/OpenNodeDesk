@@ -6,8 +6,8 @@ namespace OpenNodeDesk.Services;
 
 public sealed class ReachabilityProbe
 {
-    /// <summary>周期探测的最小间隔（分钟）：过于频繁会被目标网络拉黑。</summary>
-    public const int MinIntervalMinutes = 60;
+    /// <summary>周期探测的最小间隔（分钟，10 分钟 = 600 秒）：过于频繁会被目标网络拉黑。</summary>
+    public const int MinIntervalMinutes = 10;
 
     private Timer? _probeTimer;
     private readonly SemaphoreSlim _batchSemaphore;

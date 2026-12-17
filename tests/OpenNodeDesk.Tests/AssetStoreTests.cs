@@ -480,9 +480,12 @@ public class AssetStoreTests
 
     [Theory]
     [InlineData(0, 0)]
-    [InlineData(15, 0)]
     [InlineData(-1, 0)]
-    [InlineData(59, 0)]
+    [InlineData(1, 10)]
+    [InlineData(5, 10)]
+    [InlineData(9, 10)]
+    [InlineData(10, 10)]
+    [InlineData(15, 15)]
     [InlineData(60, 60)]
     [InlineData(120, 120)]
     public void TestProbeIntervalMinutesSanitization(int saved, int expected)
@@ -513,11 +516,11 @@ public class AssetStoreTests
         {
             var store = new AssetStore(tempFile);
 
-            store.Save(new AssetStoreData { ProbeIntervalMinutes = 60 });
-            Assert.Equal(60, store.Load().ProbeIntervalMinutes);
+            store.Save(new AssetStoreData { ProbeIntervalMinutes = 10 });
+            Assert.Equal(10, store.Load().ProbeIntervalMinutes);
 
             File.WriteAllText(tempFile, "{\"Version\":1,\"Assets\":[],\"Templates\":[],\"ExpiryLeadDays\":30}");
-            Assert.Equal(0, store.Load().ProbeIntervalMinutes);
+            Assert.Equal(10, store.Load().ProbeIntervalMinutes);
         }
         finally
         {

@@ -54,8 +54,8 @@ public sealed record AssetStoreData
     // 口令与恢复口令都失效时，是否允许在锁定界面清空本地数据（由用户在设置页选择）
     public bool ProtectionAllowDataWipe { get; init; } = true;
 
-    // 定时探测间隔（分钟）：0 表示关闭，有效值 >= 60；默认 0 保持向前兼容
-    public int ProbeIntervalMinutes { get; init; }
+    // 定时探测间隔（分钟，10 分钟 = 600 秒）：0 表示关闭，有效值 >= 10；默认 10
+    public int ProbeIntervalMinutes { get; init; } = 10;
 }
 
 public sealed class AssetStore
@@ -208,7 +208,9 @@ public sealed class AssetStore
                 ProtectionRecoverySalt = data.ProtectionRecoverySalt ?? "",
                 ProtectionRecoveryHash = data.ProtectionRecoveryHash ?? "",
                 ProtectionAllowDataWipe = data.ProtectionAllowDataWipe,
-                ProbeIntervalMinutes = (data.ProbeIntervalMinutes == 0 || data.ProbeIntervalMinutes >= 60) ? data.ProbeIntervalMinutes : 0
+                ProbeIntervalMinutes = data.ProbeIntervalMinutes <= 0
+                    ? 0
+                    : Math.Max(data.ProbeIntervalMinutes, ReachabilityProbe.MinIntervalMinutes)
             };
         }
         catch
