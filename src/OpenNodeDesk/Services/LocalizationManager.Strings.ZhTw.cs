@@ -181,6 +181,8 @@ public partial class LocalizationManager
         ["Status_RememberPasswordOff"] = "已關閉本機記住密碼，已清除本機儲存的密碼",
         ["Status_Total"] = "共 {0} 台伺服器，目前顯示 {1} 台",
         ["Msg_Tip"] = "提示",
+        ["Msg_RdpLaunchTooSoon"] = "剛啟動過該主機的遠端桌面，請稍候 15 秒再試，避免短時間內重複發起認證。",
+        ["Msg_RdpRepeatWarning"] = "5 分鐘內已多次啟動 {0} 的遠端桌面。若密碼錯誤或取消登入，目標機會記錄登入失敗（事件 4625 / Schannel 異常），部分安全軟體會據此封鎖本機 IP。\n\n確定仍要繼續嗎？",
         ["Msg_SelectAsset"] = "請先選擇一台伺服器資產。",
         ["Msg_SelectToDelete"] = "請先勾選需要刪除的伺服器。",
         ["Msg_ConfirmDelete"] = "確認刪除伺服器 \"{0}\"（{1}）嗎？",

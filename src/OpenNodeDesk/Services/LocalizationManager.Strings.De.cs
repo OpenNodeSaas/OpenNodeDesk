@@ -194,6 +194,8 @@ public partial class LocalizationManager
         ["Status_RememberPasswordOff"] = "Passwort merken deaktiviert; gespeicherte Passwörter gelöscht",
         ["Status_Total"] = "{0} Server insgesamt, {1} angezeigt",
         ["Msg_Tip"] = "Hinweis",
+        ["Msg_RdpLaunchTooSoon"] = "Remotedesktop für diesen Host wurde gerade gestartet. Bitte 15 Sekunden warten, um wiederholte Authentifizierungsversuche zu vermeiden.",
+        ["Msg_RdpRepeatWarning"] = "Remotedesktop für {0} wurde innerhalb von 5 Minuten mehrfach gestartet. Bei falschem Passwort oder abgebrochener Anmeldung protokolliert das Ziel Fehlanmeldungen (Ereignis 4625 / Schannel-Fehler); manche Sicherheitssoftware sperrt dann Ihre IP.\n\nTrotzdem fortfahren?",
         ["Msg_SelectAsset"] = "Bitte wählen Sie zuerst ein Server-Asset aus.",
         ["Msg_SelectToDelete"] = "Bitte aktivieren Sie die zu löschenden Server.",
         ["Msg_ConfirmDelete"] = "Server \"{0}\" ({1}) löschen?",

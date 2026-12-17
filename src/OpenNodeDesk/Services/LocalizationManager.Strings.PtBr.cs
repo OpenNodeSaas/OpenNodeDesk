@@ -194,6 +194,8 @@ public partial class LocalizationManager
         ["Status_RememberPasswordOff"] = "Lembrar senhas desativado; senhas salvas removidas",
         ["Status_Total"] = "{0} servidor(es) no total, {1} exibido(s)",
         ["Msg_Tip"] = "Aviso",
+        ["Msg_RdpLaunchTooSoon"] = "A Área de Trabalho Remota para este host acabou de ser iniciada. Aguarde 15 segundos antes de tentar novamente para evitar tentativas de autenticação repetidas.",
+        ["Msg_RdpRepeatWarning"] = "A Área de Trabalho Remota para {0} foi iniciada várias vezes em 5 minutos. Se a senha estiver errada ou você cancelar o logon, o destino registra falhas de logon (evento 4625 / erros Schannel) e algumas ferramentas de segurança bloqueiam seu IP.\n\nContinuar mesmo assim?",
         ["Msg_SelectAsset"] = "Selecione primeiro um ativo de servidor.",
         ["Msg_SelectToDelete"] = "Marque os servidores que deseja excluir.",
         ["Msg_ConfirmDelete"] = "Excluir o servidor \"{0}\" ({1})?",

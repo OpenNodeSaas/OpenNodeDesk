@@ -194,6 +194,8 @@ public partial class LocalizationManager
         ["Status_RememberPasswordOff"] = "Parola hatırlama kapalı; kayıtlı parolalar silindi",
         ["Status_Total"] = "Toplam {0} sunucu, {1} gösteriliyor",
         ["Msg_Tip"] = "Bildirim",
+        ["Msg_RdpLaunchTooSoon"] = "Bu ana bilgisayar için Uzak Masaüstü az önce başlatıldı. Yinelenen kimlik doğrulama denemelerini önlemek için 15 saniye bekleyip tekrar deneyin.",
+        ["Msg_RdpRepeatWarning"] = "{0} için Uzak Masaüstü 5 dakika içinde birkaç kez başlatıldı. Parola yanlışsa veya oturum açmayı iptal ederseniz hedef başarısız oturum açma kayıtları (olay 4625 / Schannel hataları) tutar ve bazı güvenlik araçları IP'nizi engeller.\n\nYine de devam edilsin mi?",
         ["Msg_SelectAsset"] = "Lütfen önce bir sunucu varlığı seçin.",
         ["Msg_SelectToDelete"] = "Lütfen silinecek sunucuları işaretleyin.",
         ["Msg_ConfirmDelete"] = "Sunucu \"{0}\" ({1}) silinsin mi?",

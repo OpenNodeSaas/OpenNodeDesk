@@ -192,4 +192,39 @@ public class RdpLauncherTests
 
         Assert.Contains("audiomode:i:0", content);
     }
+
+    [Fact]
+    public void LaunchGate_WithinDedupWindow_ReturnsTooSoon()
+    {
+        var asset = SampleAsset("10.10.0.1");
+        var t0 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        Assert.Equal(RdpLaunchDecision.Allow, RdpLauncher.CheckLaunch(asset, t0));
+        RdpLauncher.RecordLaunch(asset, t0);
+
+        Assert.Equal(RdpLaunchDecision.TooSoon, RdpLauncher.CheckLaunch(asset, t0.AddSeconds(5)));
+        Assert.Equal(RdpLaunchDecision.Allow, RdpLauncher.CheckLaunch(asset, t0.AddSeconds(20)));
+    }
+
+    [Fact]
+    public void LaunchGate_ThirdLaunchInWindow_ReturnsConfirm()
+    {
+        var asset = SampleAsset("10.10.0.2");
+        var t0 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        RdpLauncher.RecordLaunch(asset, t0);
+        RdpLauncher.RecordLaunch(asset, t0.AddMinutes(1));
+
+        Assert.Equal(RdpLaunchDecision.Confirm, RdpLauncher.CheckLaunch(asset, t0.AddMinutes(2)));
+    }
+
+    [Fact]
+    public void LaunchGate_HistoryExpiresAfterWindow()
+    {
+        var asset = SampleAsset("10.10.0.3");
+        var t0 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        RdpLauncher.RecordLaunch(asset, t0);
+        RdpLauncher.RecordLaunch(asset, t0.AddMinutes(1));
+
+        Assert.Equal(RdpLaunchDecision.Allow, RdpLauncher.CheckLaunch(asset, t0.AddMinutes(6)));
+    }
 }

@@ -207,6 +207,8 @@ public partial class LocalizationManager
         ["Status_RememberPasswordOff"] = "이 PC에 비밀번호 저장 비활성화됨, 저장된 비밀번호 삭제됨",
         ["Status_Total"] = "총 {0}대 서버, 현재 {1}대 표시",
         ["Msg_Tip"] = "알림",
+        ["Msg_RdpLaunchTooSoon"] = "이 호스트의 원격 데스크톱을 방금 실행했습니다. 인증 시도가 반복되지 않도록 15초 후에 다시 시도하세요.",
+        ["Msg_RdpRepeatWarning"] = "5분 이내에 {0}의 원격 데스크톱을 여러 번 실행했습니다. 비밀번호가 틀리거나 로그인을 취소하면 대상에 로그온 실패(이벤트 4625 / Schannel 오류)가 기록되며, 일부 보안 도구는 이로 인해 IP를 차단합니다.\n\n계속하시겠습니까?",
         ["Msg_SelectAsset"] = "먼저 서버 자산을 선택하세요.",
         ["Msg_SelectToDelete"] = "삭제할 서버를 먼저 체크하세요.",
         ["Msg_ConfirmDelete"] = "서버 \"{0}\" ({1})을(를) 삭제하시겠습니까?",

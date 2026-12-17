@@ -194,6 +194,8 @@ public partial class LocalizationManager
         ["Status_RememberPasswordOff"] = "Đã tắt ghi nhớ mật khẩu; đã xóa các mật khẩu đã lưu",
         ["Status_Total"] = "Tổng {0} máy chủ, đang hiển thị {1}",
         ["Msg_Tip"] = "Thông báo",
+        ["Msg_RdpLaunchTooSoon"] = "Remote Desktop cho máy chủ này vừa được khởi chạy. Vui lòng đợi 15 giây trước khi thử lại để tránh lặp lại các lần xác thực.",
+        ["Msg_RdpRepeatWarning"] = "Remote Desktop cho {0} đã được khởi chạy nhiều lần trong 5 phút. Nếu sai mật khẩu hoặc hủy đăng nhập, máy đích sẽ ghi nhận đăng nhập thất bại (sự kiện 4625 / lỗi Schannel) và một số công cụ bảo mật sẽ chặn IP của bạn.\n\nVẫn tiếp tục?",
         ["Msg_SelectAsset"] = "Vui lòng chọn một tài sản máy chủ trước.",
         ["Msg_SelectToDelete"] = "Vui lòng chọn các máy chủ cần xóa.",
         ["Msg_ConfirmDelete"] = "Xóa máy chủ \"{0}\" ({1})?",

@@ -208,6 +208,8 @@ public partial class LocalizationManager
         ["Status_RememberPasswordOff"] = "Mémorisation des mots de passe désactivée ; mots de passe enregistrés effacés",
         ["Status_Total"] = "{0} serveur(s) au total, {1} affiché(s)",
         ["Msg_Tip"] = "Avis",
+        ["Msg_RdpLaunchTooSoon"] = "Le Bureau à distance pour cet hôte vient d'être lancé. Patientez 15 secondes avant de réessayer pour éviter des tentatives d'authentification répétées.",
+        ["Msg_RdpRepeatWarning"] = "Le Bureau à distance pour {0} a été lancé plusieurs fois en 5 minutes. En cas de mot de passe incorrect ou d'annulation de connexion, la cible enregistre des échecs d'ouverture de session (événement 4625 / erreurs Schannel), et certains outils de sécurité bloqueront votre IP.\n\nContinuer quand même ?",
         ["Msg_SelectAsset"] = "Veuillez d'abord sélectionner un actif serveur.",
         ["Msg_SelectToDelete"] = "Veuillez cocher les serveurs à supprimer.",
         ["Msg_ConfirmDelete"] = "Supprimer le serveur \"{0}\" ({1}) ?",

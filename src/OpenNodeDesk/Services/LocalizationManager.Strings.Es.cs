@@ -194,6 +194,8 @@ public partial class LocalizationManager
         ["Status_RememberPasswordOff"] = "Recordar contraseñas desactivado; contraseñas guardadas borradas",
         ["Status_Total"] = "{0} servidor(es) en total, {1} mostrados",
         ["Msg_Tip"] = "Aviso",
+        ["Msg_RdpLaunchTooSoon"] = "El Escritorio remoto para este host se acaba de iniciar. Espera 15 segundos antes de reintentar para evitar intentos de autenticación repetidos.",
+        ["Msg_RdpRepeatWarning"] = "El Escritorio remoto para {0} se ha iniciado varias veces en 5 minutos. Si la contraseña es incorrecta o cancelas el inicio de sesión, el destino registra inicios fallidos (evento 4625 / errores de Schannel) y algunos sistemas de seguridad bloquearán tu IP.\n\n¿Continuar de todos modos?",
         ["Msg_SelectAsset"] = "Selecciona primero un activo de servidor.",
         ["Msg_SelectToDelete"] = "Marca los servidores que deseas eliminar.",
         ["Msg_ConfirmDelete"] = "¿Eliminar el servidor \"{0}\" ({1})?",

@@ -194,6 +194,8 @@ public partial class LocalizationManager
         ["Status_RememberPasswordOff"] = "この PC のパスワード記憶を無効にし、ローカルに保存したパスワードを削除しました",
         ["Status_Total"] = "サーバー計 {0} 台、現在 {1} 台を表示",
         ["Msg_Tip"] = "ヒント",
+        ["Msg_RdpLaunchTooSoon"] = "このホストのリモート デスクトップを起動したばかりです。認証の連続実行を防ぐため、15 秒待ってから再試行してください。",
+        ["Msg_RdpRepeatWarning"] = "5 分以内に {0} のリモート デスクトップを複数回起動しました。パスワードが間違っている場合やログインをキャンセルした場合、接続先にログオン失敗（イベント 4625 / Schannel エラー）が記録され、セキュリティ ソフトによっては IP がブロックされます。\n\nこのまま続行しますか？",
         ["Msg_SelectAsset"] = "先にサーバー アセットを選択してください。",
         ["Msg_SelectToDelete"] = "先に削除するサーバーにチェックを入れてください。",
         ["Msg_ConfirmDelete"] = "サーバー \"{0}\"（{1}）を削除しますか？",

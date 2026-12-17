@@ -208,8 +208,29 @@ public partial class SessionWorkspaceControl : UserControl
 
         void LaunchMstsc()
         {
+            // 同一主机短时间内重复拉起 mstsc 会反复提交认证，失败会在目标机产生 4625/Schannel 异常并可能被封 IP
+            var decision = RdpLauncher.CheckLaunch(vm.Asset);
+            if (decision == RdpLaunchDecision.TooSoon)
+            {
+                MessageBox.Show(L10n["Msg_RdpLaunchTooSoon"], L10n["Msg_Tip"], MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            if (decision == RdpLaunchDecision.Confirm)
+            {
+                var choice = MessageBox.Show(
+                    L10n.Format("Msg_RdpRepeatWarning", vm.Asset.Host),
+                    L10n["Msg_Tip"],
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (choice != MessageBoxResult.Yes)
+                {
+                    return;
+                }
+            }
+
             try
             {
+                RdpLauncher.RecordLaunch(vm.Asset);
                 RdpLauncher.Launch(vm.Asset, out _, template, password);
                 vm.SetStatus(SessionStatusKind.Connected);
             }

@@ -181,6 +181,8 @@ public partial class LocalizationManager
         ["Status_RememberPasswordOff"] = "Promemoria password disattivato; password salvate cancellate",
         ["Status_Total"] = "{0} server totali, {1} mostrati",
         ["Msg_Tip"] = "Avviso",
+        ["Msg_RdpLaunchTooSoon"] = "Il Desktop remoto per questo host è stato appena avviato. Attendi 15 secondi prima di riprovare per evitare tentativi di autenticazione ripetuti.",
+        ["Msg_RdpRepeatWarning"] = "Il Desktop remoto per {0} è stato avviato più volte in 5 minuti. Se la password è errata o annulli l'accesso, la destinazione registra accessi non riusciti (evento 4625 / errori Schannel) e alcuni strumenti di sicurezza bloccano il tuo IP.\n\nContinuare comunque?",
         ["Msg_SelectAsset"] = "Seleziona prima un asset server.",
         ["Msg_SelectToDelete"] = "Seleziona i server da eliminare.",
         ["Msg_ConfirmDelete"] = "Eliminare il server \"{0}\" ({1})?",

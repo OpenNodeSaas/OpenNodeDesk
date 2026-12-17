@@ -6,9 +6,70 @@ using OpenNodeDesk.Models;
 
 namespace OpenNodeDesk.Services;
 
+public enum RdpLaunchDecision
+{
+    Allow,
+    TooSoon,
+    Confirm
+}
+
 public static class RdpLauncher
 {
     private static readonly char[] DangerousChars = ['\r', '\n'];
+
+    // 防止短时间内反复拉起 mstsc 提交认证：失败登录会在目标机记 4625/Schannel 异常，可能触发 IP 封禁
+    private const int RepeatDedupSeconds = 15;
+    private const int RepeatWindowMinutes = 5;
+    private const int ConfirmFromCount = 3;
+
+    private static readonly object LaunchHistoryLock = new();
+    private static readonly Dictionary<string, List<DateTime>> LaunchHistory = new(StringComparer.OrdinalIgnoreCase);
+
+    public static RdpLaunchDecision CheckLaunch(ServerAsset asset, DateTime? now = null)
+    {
+        ArgumentNullException.ThrowIfNull(asset);
+        var key = BuildHistoryKey(asset);
+        var current = now ?? DateTime.UtcNow;
+        lock (LaunchHistoryLock)
+        {
+            if (!LaunchHistory.TryGetValue(key, out var times))
+            {
+                return RdpLaunchDecision.Allow;
+            }
+            times.RemoveAll(t => current - t > TimeSpan.FromMinutes(RepeatWindowMinutes));
+            if (times.Count == 0)
+            {
+                return RdpLaunchDecision.Allow;
+            }
+            if (current - times[^1] < TimeSpan.FromSeconds(RepeatDedupSeconds))
+            {
+                return RdpLaunchDecision.TooSoon;
+            }
+            return times.Count + 1 >= ConfirmFromCount ? RdpLaunchDecision.Confirm : RdpLaunchDecision.Allow;
+        }
+    }
+
+    public static void RecordLaunch(ServerAsset asset, DateTime? now = null)
+    {
+        ArgumentNullException.ThrowIfNull(asset);
+        var key = BuildHistoryKey(asset);
+        var current = now ?? DateTime.UtcNow;
+        lock (LaunchHistoryLock)
+        {
+            if (!LaunchHistory.TryGetValue(key, out var times))
+            {
+                times = [];
+                LaunchHistory[key] = times;
+            }
+            times.Add(current);
+        }
+    }
+
+    private static string BuildHistoryKey(ServerAsset asset)
+    {
+        int port = asset.Port > 0 ? asset.Port : 3389;
+        return $"{asset.Host}:{port}";
+    }
 
     public static string SanitizeRdpValue(string? input)
     {
