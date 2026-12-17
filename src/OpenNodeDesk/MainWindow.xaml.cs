@@ -395,6 +395,7 @@ public partial class MainWindow : Window
         };
 
         LoadAssetsFromStore();
+        _ = RunStartupOfflineProbeAsync();
         UpdateNavSelection();
         StartProtectionIdleTimer();
         if (_protectionEnabled) EnterLock();
@@ -1243,6 +1244,30 @@ public partial class MainWindow : Window
         {
             _probe.StartPeriodicProbe(data.ProbeIntervalMinutes, _allAssets.Select(a => a.Model), _assetStore);
         }
+    }
+
+    /// <summary>启动后延迟对上次显示离线的资产补探测一次，避免刚打开时长时间停留在旧的离线状态。</summary>
+    private async Task RunStartupOfflineProbeAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(3));
+
+        // 0 表示仅关闭自动定时探测，此时不做自动补探测
+        if (_assetStore.Load().ProbeIntervalMinutes < ReachabilityProbe.MinIntervalMinutes) return;
+
+        var targets = _allAssets.Where(vm => vm.Model.LastProbeReachable == false).ToList();
+        if (targets.Count == 0) return;
+
+        foreach (var vm in targets) vm.SetStatus(AssetStatusKind.Probing);
+
+        var latencies = await _probe.ProbeBatchAsync(targets.Select(vm => vm.Model), 3000, retryCount: 1);
+        var now = DateTimeOffset.UtcNow;
+        foreach (var vm in targets)
+        {
+            if (!latencies.TryGetValue(vm.Id, out var latency)) continue;
+            vm.Model = vm.Model with { LastProbeAt = now, LastProbeReachable = latency.HasValue };
+            vm.SetStatus(latency.HasValue ? AssetStatusKind.Online : AssetStatusKind.Offline);
+        }
+        SaveAssetsToStore();
     }
 
     /// <summary>把资产加入列表并订阅其选中状态变化，用于实时刷新计数与表头三态。</summary>

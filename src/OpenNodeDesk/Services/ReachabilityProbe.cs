@@ -9,6 +9,9 @@ public sealed class ReachabilityProbe
     /// <summary>周期探测的最小间隔（分钟，10 分钟 = 600 秒）：过于频繁会被目标网络拉黑。</summary>
     public const int MinIntervalMinutes = 10;
 
+    /// <summary>探测失败后的重试等待时间（毫秒），用于避开目标刚启动/网络抖动导致的单次误判。</summary>
+    public const int RetryDelayMs = 2000;
+
     private Timer? _probeTimer;
     private readonly SemaphoreSlim _batchSemaphore;
     public event EventHandler<List<ServerAsset>>? ProbeCompleted;
@@ -18,39 +21,53 @@ public sealed class ReachabilityProbe
         _batchSemaphore = new SemaphoreSlim(maxConcurrency > 0 ? maxConcurrency : 10);
     }
 
-    public async Task<int?> ProbeSingleAsync(string host, int port, int timeoutMs = 3000, CancellationToken cancellationToken = default)
+    public async Task<int?> ProbeSingleAsync(string host, int port, int timeoutMs = 3000, CancellationToken cancellationToken = default, int retryCount = 0)
     {
         if (string.IsNullOrWhiteSpace(host) || port <= 0 || port > 65535)
         {
             return null;
         }
 
-        var stopwatch = Stopwatch.StartNew();
-        try
+        for (var attempt = 0; ; attempt++)
         {
-            using var tcpClient = new TcpClient();
-            var connectTask = tcpClient.ConnectAsync(host, port);
-            var delayTask = Task.Delay(timeoutMs, cancellationToken);
-
-            var completedTask = await Task.WhenAny(connectTask, delayTask).ConfigureAwait(false);
-            if (completedTask == delayTask)
+            var stopwatch = Stopwatch.StartNew();
+            try
             {
-                // Timeout
+                using var tcpClient = new TcpClient();
+                var connectTask = tcpClient.ConnectAsync(host, port);
+                var delayTask = Task.Delay(timeoutMs, cancellationToken);
+
+                var completedTask = await Task.WhenAny(connectTask, delayTask).ConfigureAwait(false);
+                if (completedTask != delayTask)
+                {
+                    // Await connectTask to throw if connection failed
+                    await connectTask.ConfigureAwait(false);
+                    stopwatch.Stop();
+                    return (int)stopwatch.ElapsedMilliseconds;
+                }
+            }
+            catch
+            {
+                // Timeout or connection failure: fall through to retry or return offline
+            }
+
+            if (attempt >= retryCount)
+            {
                 return null;
             }
 
-            // Await connectTask to throw if connection failed
-            await connectTask.ConfigureAwait(false);
-            stopwatch.Stop();
-            return (int)stopwatch.ElapsedMilliseconds;
-        }
-        catch
-        {
-            return null;
+            try
+            {
+                await Task.Delay(RetryDelayMs, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return null;
+            }
         }
     }
 
-    public async Task<Dictionary<Guid, int?>> ProbeBatchAsync(IEnumerable<ServerAsset> assets, int timeoutMs = 3000, CancellationToken cancellationToken = default)
+    public async Task<Dictionary<Guid, int?>> ProbeBatchAsync(IEnumerable<ServerAsset> assets, int timeoutMs = 3000, CancellationToken cancellationToken = default, int retryCount = 0)
     {
         var results = new Dictionary<Guid, int?>();
         var assetList = assets?.ToList() ?? [];
@@ -64,7 +81,7 @@ public sealed class ReachabilityProbe
             await _batchSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                var latency = await ProbeSingleAsync(asset.Host, asset.Port, timeoutMs, cancellationToken).ConfigureAwait(false);
+                var latency = await ProbeSingleAsync(asset.Host, asset.Port, timeoutMs, cancellationToken, retryCount).ConfigureAwait(false);
                 lock (results)
                 {
                     results[asset.Id] = latency;
@@ -100,7 +117,7 @@ public sealed class ReachabilityProbe
         {
             try
             {
-                var results = await ProbeBatchAsync(assetList, timeoutMs).ConfigureAwait(false);
+                var results = await ProbeBatchAsync(assetList, timeoutMs, retryCount: 1).ConfigureAwait(false);
                 var now = DateTimeOffset.UtcNow;
                 
                 var updatedAssets = new List<ServerAsset>();
