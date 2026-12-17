@@ -66,6 +66,39 @@ public partial class SessionWorkspaceControl : UserControl
     private readonly ObservableCollection<SessionItemViewModel> _sessions = [];
     private SessionLayoutMode _layoutMode = SessionLayoutMode.Single;
     private SessionItemViewModel? _activeSession;
+    private int _currentPage;
+
+    private int PageSize => _layoutMode switch
+    {
+        SessionLayoutMode.Single => 1,
+        SessionLayoutMode.Split1x2 or SessionLayoutMode.Split2x1 => 2,
+        SessionLayoutMode.Grid2x2 => 4,
+        SessionLayoutMode.Grid2x3 => 6,
+        SessionLayoutMode.Grid3x3 => 9,
+        _ => 1
+    };
+
+    private int TotalPages => _sessions.Count == 0 ? 1 : (_sessions.Count + PageSize - 1) / PageSize;
+
+    private int PageOfSession(SessionItemViewModel session)
+    {
+        int index = _sessions.IndexOf(session);
+        return index < 0 ? _currentPage : index / PageSize;
+    }
+
+    private void ClampCurrentPage()
+    {
+        int maxPage = Math.Max(0, TotalPages - 1);
+        if (_currentPage < 0) _currentPage = 0;
+        else if (_currentPage > maxPage) _currentPage = maxPage;
+    }
+
+    private void UpdatePagerUi()
+    {
+        TxtPageIndicator.Text = $"{_currentPage + 1} / {TotalPages}";
+        BtnPrevPage.IsEnabled = _currentPage > 0;
+        BtnNextPage.IsEnabled = _currentPage < TotalPages - 1;
+    }
 
     public event Action<SessionItemViewModel?>? ActiveSessionChanged;
     public event Action? RequestOpenSettingsDrawer;
@@ -119,6 +152,7 @@ public partial class SessionWorkspaceControl : UserControl
         }
 
         _sessions.Add(vm);
+        _currentPage = (_sessions.Count - 1) / PageSize;
         SetActiveSession(vm);
         RebuildGridLayout();
     }
@@ -310,8 +344,15 @@ public partial class SessionWorkspaceControl : UserControl
         }
         ActiveSessionChanged?.Invoke(session);
 
-        // 单会话布局只渲染活动会话，切换标签页后必须重建才会显示新会话
-        if (changed && _layoutMode == SessionLayoutMode.Single)
+        int targetPage = PageOfSession(session);
+        bool pageChanged = targetPage != _currentPage;
+        if (pageChanged)
+        {
+            _currentPage = targetPage;
+        }
+
+        // 单会话布局只渲染活动会话，切换标签页后必须重建才会显示新会话；跨页切换也需重建
+        if ((changed && _layoutMode == SessionLayoutMode.Single) || pageChanged)
         {
             RebuildGridLayout();
         }
@@ -319,6 +360,9 @@ public partial class SessionWorkspaceControl : UserControl
 
     private void RebuildGridLayout()
     {
+        ClampCurrentPage();
+        UpdatePagerUi();
+
         GridMultiContainer.Children.Clear();
         GridMultiContainer.RowDefinitions.Clear();
         GridMultiContainer.ColumnDefinitions.Clear();
@@ -334,6 +378,7 @@ public partial class SessionWorkspaceControl : UserControl
             _ => (1, 1)
         };
         int capacity = rows * cols;
+        int startIndex = _currentPage * capacity;
 
         for (int r = 0; r < rows; r++) GridMultiContainer.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         for (int c = 0; c < cols; c++) GridMultiContainer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -342,17 +387,19 @@ public partial class SessionWorkspaceControl : UserControl
         {
             int r = i / cols;
             int c = i % cols;
+            int index = startIndex + i;
 
             FrameworkElement cellContent;
 
-            if (i < _sessions.Count)
+            if (index < _sessions.Count)
             {
-                var sessionVm = _sessions[i];
+                var sessionVm = _sessions[index];
 
                 // 如果某个单元格处于最大化状态（多宫格非单会话模式下的局部最大化，或者单会话模式且有会话）
                 if (sessionVm.IsMaximized && _layoutMode != SessionLayoutMode.Single)
                 {
                     // 局部最大化：只渲染该会话占满整个容器
+                    GridMultiContainer.Children.Clear();
                     GridMultiContainer.RowDefinitions.Clear();
                     GridMultiContainer.ColumnDefinitions.Clear();
                     GridMultiContainer.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -372,8 +419,8 @@ public partial class SessionWorkspaceControl : UserControl
                 }
                 else if (_layoutMode == SessionLayoutMode.Single)
                 {
-                    // 单会话模式只显示当前活动会话（没有活动会话时退回第一个）
-                    var singleVm = _activeSession ?? _sessions[0];
+                    // 单会话模式每页一个会话，第 N 页显示第 N 个会话
+                    var singleVm = sessionVm;
                     var cellControl = new SessionCellControl { DataContext = singleVm };
                     cellControl.Focused += (s, e) => SetActiveSession(singleVm);
                     cellControl.Closed += (s, e) => CloseSession(singleVm);
@@ -443,6 +490,10 @@ public partial class SessionWorkspaceControl : UserControl
         if (!vm.IsMaximized && _layoutMode == SessionLayoutMode.Single)
         {
             _layoutMode = SessionLayoutMode.Grid2x2; // 恢复默认四宫格
+            if (_activeSession != null)
+            {
+                _currentPage = PageOfSession(_activeSession);
+            }
         }
         RebuildGridLayout();
     }
@@ -451,11 +502,21 @@ public partial class SessionWorkspaceControl : UserControl
     {
         vm.CloseSession();
         _sessions.Remove(vm);
+        ClampCurrentPage();
         if (_activeSession == vm)
         {
             _activeSession = _sessions.LastOrDefault();
-            if (_activeSession != null) SetActiveSession(_activeSession);
+            if (_activeSession != null)
+            {
+                _currentPage = PageOfSession(_activeSession);
+                SetActiveSession(_activeSession);
+            }
         }
+        else if (_activeSession != null)
+        {
+            _currentPage = PageOfSession(_activeSession);
+        }
+        ClampCurrentPage();
         RebuildGridLayout();
     }
 
@@ -483,45 +544,51 @@ public partial class SessionWorkspaceControl : UserControl
             s.CloseSession();
         }
         _sessions.Clear();
+        _activeSession = null;
+        ActiveSessionChanged?.Invoke(null);
+        _currentPage = 0;
         RebuildGridLayout();
     }
 
-    private void BtnLayoutSingle_Click(object sender, RoutedEventArgs e) 
-    { 
-        foreach (var s in _sessions) s.IsMaximized = false;
-        _layoutMode = SessionLayoutMode.Single; 
-        RebuildGridLayout(); 
-    }
-    private void BtnLayout1x2_Click(object sender, RoutedEventArgs e)
+    private void BtnPrevPage_Click(object sender, RoutedEventArgs e) => GoToPage(_currentPage - 1);
+
+    private void BtnNextPage_Click(object sender, RoutedEventArgs e) => GoToPage(_currentPage + 1);
+
+    private void GoToPage(int page)
     {
-        foreach (var s in _sessions) s.IsMaximized = false;
-        _layoutMode = SessionLayoutMode.Split1x2;
+        int maxPage = Math.Max(0, TotalPages - 1);
+        if (page < 0) page = 0;
+        else if (page > maxPage) page = maxPage;
+        if (page == _currentPage) return;
+
+        // 单会话布局下翻页即切换活动会话；SetActiveSession 内部会同步页码并重建
+        if (_layoutMode == SessionLayoutMode.Single && _sessions.Count > page)
+        {
+            SetActiveSession(_sessions[page]);
+            return;
+        }
+        _currentPage = page;
         RebuildGridLayout();
     }
-    private void BtnLayout2x1_Click(object sender, RoutedEventArgs e)
+
+    private void SetLayoutMode(SessionLayoutMode mode)
     {
         foreach (var s in _sessions) s.IsMaximized = false;
-        _layoutMode = SessionLayoutMode.Split2x1;
+        _layoutMode = mode;
+        if (_activeSession != null)
+        {
+            _currentPage = PageOfSession(_activeSession);
+        }
+        ClampCurrentPage();
         RebuildGridLayout();
     }
-    private void BtnLayout2x2_Click(object sender, RoutedEventArgs e) 
-    { 
-        foreach (var s in _sessions) s.IsMaximized = false;
-        _layoutMode = SessionLayoutMode.Grid2x2; 
-        RebuildGridLayout(); 
-    }
-    private void BtnLayout2x3_Click(object sender, RoutedEventArgs e) 
-    { 
-        foreach (var s in _sessions) s.IsMaximized = false;
-        _layoutMode = SessionLayoutMode.Grid2x3; 
-        RebuildGridLayout(); 
-    }
-    private void BtnLayout3x3_Click(object sender, RoutedEventArgs e) 
-    { 
-        foreach (var s in _sessions) s.IsMaximized = false;
-        _layoutMode = SessionLayoutMode.Grid3x3; 
-        RebuildGridLayout(); 
-    }
+
+    private void BtnLayoutSingle_Click(object sender, RoutedEventArgs e) => SetLayoutMode(SessionLayoutMode.Single);
+    private void BtnLayout1x2_Click(object sender, RoutedEventArgs e) => SetLayoutMode(SessionLayoutMode.Split1x2);
+    private void BtnLayout2x1_Click(object sender, RoutedEventArgs e) => SetLayoutMode(SessionLayoutMode.Split2x1);
+    private void BtnLayout2x2_Click(object sender, RoutedEventArgs e) => SetLayoutMode(SessionLayoutMode.Grid2x2);
+    private void BtnLayout2x3_Click(object sender, RoutedEventArgs e) => SetLayoutMode(SessionLayoutMode.Grid2x3);
+    private void BtnLayout3x3_Click(object sender, RoutedEventArgs e) => SetLayoutMode(SessionLayoutMode.Grid3x3);
 
     private void BtnFitWindow_Click(object sender, RoutedEventArgs e)
     {
@@ -552,7 +619,7 @@ public partial class SessionWorkspaceControl : UserControl
 
     private void BtnDisconnectActive_Click(object sender, RoutedEventArgs e)
     {
-        if (_activeSession != null)
+        if (_activeSession != null && _sessions.Contains(_activeSession))
         {
             CloseSession(_activeSession);
         }

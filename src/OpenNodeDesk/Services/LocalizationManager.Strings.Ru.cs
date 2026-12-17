@@ -93,7 +93,7 @@ public partial class LocalizationManager
         ["Setting_ColorDepth"] = "Цвет:",
         ["Setting_Resolution"] = "Разрешение",
         ["Setting_SshWindowSize"] = "Размер окна",
-        ["Setting_ProbeInterval"] = "Интервал авто-пинга (мин)",
+        ["Setting_ProbeInterval"] = "Интервал авто-пинга (мин, мин. 60, 0 = выкл.)",
         ["Setting_RememberPassword"] = "Запоминать пароли на этом ПК",
         ["Setting_RememberPasswordHint"] = "Когда включено, пароли SSH и RDP шифруются с помощью Windows DPAPI и хранятся только на этом ПК; при следующем подключении вход выполняется автоматически. Отключение сразу удаляет все сохранённые пароли.",
         ["Setting_Bit8"] = "8 бит",

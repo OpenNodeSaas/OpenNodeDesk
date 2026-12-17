@@ -76,6 +76,9 @@
                     <Button x:Name="BtnLayout2x2" Content="{DynamicResource {x:Static local:SessionWorkspaceControl.ResLayout2x2}}" Style="{StaticResource ModernButtonStyle}" Margin="3,0" Padding="8,3" Click="BtnLayout2x2_Click"/>
                     <Button x:Name="BtnLayout2x3" Content="{DynamicResource {x:Static local:SessionWorkspaceControl.ResLayout2x3}}" Style="{StaticResource ModernButtonStyle}" Margin="3,0" Padding="8,3" Click="BtnLayout2x3_Click"/>
                     <Button x:Name="BtnLayout3x3" Content="{DynamicResource {x:Static local:SessionWorkspaceControl.ResLayout3x3}}" Style="{StaticResource ModernButtonStyle}" Margin="3,0" Padding="8,3" Click="BtnLayout3x3_Click"/>
+                    <Button x:Name="BtnPrevPage" Content="◀" Style="{StaticResource ModernButtonStyle}" Margin="12,0,3,0" Padding="8,3" Click="BtnPrevPage_Click"/>
+                    <TextBlock x:Name="TxtPageIndicator" Text="1 / 1" VerticalAlignment="Center" Margin="4,0" Foreground="{DynamicResource MutedForeground}" FontWeight="SemiBold"/>
+                    <Button x:Name="BtnNextPage" Content="▶" Style="{StaticResource ModernButtonStyle}" Margin="3,0" Padding="8,3" Click="BtnNextPage_Click"/>
                 </StackPanel>
 
                 <!-- 右侧：工具快捷键 (打开资产、全屏、断开、连接抽屉) -->

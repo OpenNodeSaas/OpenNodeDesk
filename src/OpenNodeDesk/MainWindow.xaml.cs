@@ -205,6 +205,8 @@ public partial class MainWindow : Window
     private bool _isGridView;
     private bool _rememberPassword;
     private bool _suppressRememberToggle;
+    /// <summary>程序化回填探测间隔时抑制 TextChanged 重复启动。</summary>
+    private bool _suppressProbeIntervalChange;
     private string _assetApiUrl = "";
     /// <summary>外装 VNC 客户端路径与启动参数模板（留空即按常见安装位置自动探测）。</summary>
     private string _vncViewerPath = "";
@@ -365,7 +367,7 @@ public partial class MainWindow : Window
         ChkClipboard.Checked += (s, e) => _clipboardHintArmed = true;
 
         _assetStore = new AssetStore();
-        _probe = new ReachabilityProbe(10);
+        _probe = new ReachabilityProbe(2);
         _probe.ProbeCompleted += OnProbeCompleted;
 
         GridAssets.ItemsSource = _viewAssets;
@@ -1232,6 +1234,15 @@ public partial class MainWindow : Window
 
         // 与最新存储保持一致的列展示偏好
         ApplyAssetListPreferences();
+
+        // 恢复持久化的定时探测间隔，并据此启动周期探测
+        _suppressProbeIntervalChange = true;
+        TxtProbeInterval.Text = data.ProbeIntervalMinutes.ToString();
+        _suppressProbeIntervalChange = false;
+        if (data.ProbeIntervalMinutes >= ReachabilityProbe.MinIntervalMinutes)
+        {
+            _probe.StartPeriodicProbe(data.ProbeIntervalMinutes, _allAssets.Select(a => a.Model), _assetStore);
+        }
     }
 
     /// <summary>把资产加入列表并订阅其选中状态变化，用于实时刷新计数与表头三态。</summary>
@@ -2158,16 +2169,23 @@ public partial class MainWindow : Window
 
     private void TxtProbeInterval_TextChanged(object sender, TextChangedEventArgs e)
     {
+        if (_suppressProbeIntervalChange) return;
         if (_probe == null) return;
 
         // 低于最小间隔视为不启用，避免过于频繁的探测被目标网络拉黑
-        if (int.TryParse(TxtProbeInterval.Text.Trim(), out var minutes) && minutes >= ReachabilityProbe.MinIntervalMinutes)
+        var parsed = int.TryParse(TxtProbeInterval.Text.Trim(), out var minutes);
+        if (parsed && minutes >= ReachabilityProbe.MinIntervalMinutes)
         {
             _probe.StartPeriodicProbe(minutes, _allAssets.Select(a => a.Model), _assetStore);
+            _assetStore.Save(_assetStore.Load() with { ProbeIntervalMinutes = minutes });
         }
         else
         {
             _probe.StopPeriodicProbe();
+            if (parsed && minutes == 0)
+            {
+                _assetStore.Save(_assetStore.Load() with { ProbeIntervalMinutes = 0 });
+            }
         }
     }
 
@@ -2490,7 +2508,7 @@ public partial class MainWindow : Window
 
         SessionWorkspace.CloseSession(sessionVm);
         TxtStatusBarInfo.Text = L10n["Status_CredReenter"];
-        ConnectServer(assetVm);
+        ConnectServer(assetVm, switchToWorkspace: false);
     }
 
     private static void OpenBrowserUrl(string url)

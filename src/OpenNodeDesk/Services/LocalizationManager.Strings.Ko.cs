@@ -105,7 +105,7 @@ public partial class LocalizationManager
         ["Setting_ColorDepth"] = "색상:",
         ["Setting_Resolution"] = "해상도 설정",
         ["Setting_SshWindowSize"] = "창 크기",
-        ["Setting_ProbeInterval"] = "자동 감지 간격(분)",
+        ["Setting_ProbeInterval"] = "자동 감지 간격(분, 최소 60, 0 = 끄기)",
         ["Setting_RememberPassword"] = "이 PC에 로그인 비밀번호 저장",
         ["Setting_RememberPasswordHint"] = "활성화하면 SSH와 RDP 비밀번호가 Windows DPAPI로 암호화되어 이 PC에만 저장되며, 다음 연결 시 자동으로 로그인합니다. 비활성화하면 저장된 모든 비밀번호가 즉시 삭제됩니다.",
         ["Setting_Bit8"] = "8비트",

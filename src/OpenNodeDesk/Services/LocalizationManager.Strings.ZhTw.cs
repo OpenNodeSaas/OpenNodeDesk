@@ -93,7 +93,7 @@ public partial class LocalizationManager
         ["Setting_ColorDepth"] = "色彩:",
         ["Setting_Resolution"] = "解析度設定",
         ["Setting_SshWindowSize"] = "視窗大小",
-        ["Setting_ProbeInterval"] = "定時偵測間隔(分)",
+        ["Setting_ProbeInterval"] = "定時偵測間隔(分，最小 60，0 關閉)",
         ["Setting_RememberPassword"] = "本機記住登入密碼",
         ["Setting_RememberPasswordHint"] = "開啟後，SSH 與 RDP 的密碼使用 Windows DPAPI 加密後僅儲存在本機；下次連線自動登入，無需再次輸入。關閉時會立即清除所有已儲存的密碼。",
         ["Setting_Bit8"] = "8位",

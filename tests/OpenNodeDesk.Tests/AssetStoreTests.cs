@@ -477,4 +477,54 @@ public class AssetStoreTests
             }
         }
     }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(15, 0)]
+    [InlineData(-1, 0)]
+    [InlineData(59, 0)]
+    [InlineData(60, 60)]
+    [InlineData(120, 120)]
+    public void TestProbeIntervalMinutesSanitization(int saved, int expected)
+    {
+        var tempFile = Path.GetTempFileName();
+        try
+        {
+            var store = new AssetStore(tempFile);
+
+            store.Save(new AssetStoreData { ProbeIntervalMinutes = saved });
+
+            Assert.Equal(expected, store.Load().ProbeIntervalMinutes);
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+            }
+        }
+    }
+
+    [Fact]
+    public void TestProbeIntervalMinutesRoundTripAndLegacyDefault()
+    {
+        var tempFile = Path.GetTempFileName();
+        try
+        {
+            var store = new AssetStore(tempFile);
+
+            store.Save(new AssetStoreData { ProbeIntervalMinutes = 60 });
+            Assert.Equal(60, store.Load().ProbeIntervalMinutes);
+
+            File.WriteAllText(tempFile, "{\"Version\":1,\"Assets\":[],\"Templates\":[],\"ExpiryLeadDays\":30}");
+            Assert.Equal(0, store.Load().ProbeIntervalMinutes);
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                File.Delete(tempFile);
+            }
+        }
+    }
 }

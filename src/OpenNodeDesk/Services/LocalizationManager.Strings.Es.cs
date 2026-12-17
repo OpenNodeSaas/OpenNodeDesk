@@ -99,7 +99,7 @@ public partial class LocalizationManager
         ["Setting_ColorDepth"] = "Color:",
         ["Setting_Resolution"] = "Resolución",
         ["Setting_SshWindowSize"] = "Tamaño de ventana",
-        ["Setting_ProbeInterval"] = "Intervalo de ping automático (min)",
+        ["Setting_ProbeInterval"] = "Intervalo de ping automático (min, mín. 60, 0 = desactivado)",
         ["Setting_RememberPassword"] = "Recordar contraseñas en este PC",
         ["Setting_RememberPasswordHint"] = "Si se activa, las contraseñas SSH y RDP se cifran con Windows DPAPI y se guardan solo en este PC; la próxima conexión inicia sesión automáticamente. Al desactivarlo, se borran de inmediato todas las contraseñas guardadas.",
         ["Setting_Bit8"] = "8 bits",

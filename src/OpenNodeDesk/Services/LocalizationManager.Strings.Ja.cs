@@ -99,7 +99,7 @@ public partial class LocalizationManager
         ["Setting_ColorDepth"] = "色:",
         ["Setting_Resolution"] = "解像度の設定",
         ["Setting_SshWindowSize"] = "ウィンドウ サイズ",
-        ["Setting_ProbeInterval"] = "定期プローブ間隔(分)",
+        ["Setting_ProbeInterval"] = "定期プローブ間隔(分、最小 60、0 で無効)",
         ["Setting_RememberPassword"] = "この PC にログイン パスワードを記憶する",
         ["Setting_RememberPasswordHint"] = "有効にすると、SSH と RDP のパスワードは Windows DPAPI で暗号化され、この PC にのみ保存されます。次回の接続時は自動ログインし、再入力は不要です。無効にすると、保存済みのパスワードはすべて即座に削除されます。",
         ["Setting_Bit8"] = "8 ビット",

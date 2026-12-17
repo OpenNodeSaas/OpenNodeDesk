@@ -99,7 +99,7 @@ public partial class LocalizationManager
         ["Setting_ColorDepth"] = "Màu:",
         ["Setting_Resolution"] = "Cài đặt độ phân giải",
         ["Setting_SshWindowSize"] = "Kích thước cửa sổ",
-        ["Setting_ProbeInterval"] = "Chu kỳ dò tự động (phút)",
+        ["Setting_ProbeInterval"] = "Chu kỳ dò tự động (phút, tối thiểu 60, 0 = tắt)",
         ["Setting_RememberPassword"] = "Ghi nhớ mật khẩu trên máy tính này",
         ["Setting_RememberPasswordHint"] = "Khi bật, mật khẩu SSH và RDP được mã hóa bằng Windows DPAPI và chỉ lưu trên máy tính này; lần kết nối sau sẽ tự động đăng nhập. Khi tắt, toàn bộ mật khẩu đã lưu sẽ bị xóa ngay lập tức.",
         ["Setting_Bit8"] = "8 bit",

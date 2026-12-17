@@ -99,7 +99,7 @@ public partial class LocalizationManager
         ["Setting_ColorDepth"] = "Renk:",
         ["Setting_Resolution"] = "Çözünürlük",
         ["Setting_SshWindowSize"] = "Pencere Boyutu",
-        ["Setting_ProbeInterval"] = "Otomatik Ping Aralığı (dk)",
+        ["Setting_ProbeInterval"] = "Otomatik Ping Aralığı (dk, en az 60, 0 = kapalı)",
         ["Setting_RememberPassword"] = "Bu bilgisayarda parolaları hatırla",
         ["Setting_RememberPasswordHint"] = "Etkinleştirildiğinde SSH ve RDP parolaları Windows DPAPI ile şifrelenir ve yalnızca bu bilgisayarda saklanır; bir sonraki bağlantıda otomatik giriş yapılır. Devre dışı bırakıldığında kayıtlı tüm parolalar hemen silinir.",
         ["Setting_Bit8"] = "8 bit",
