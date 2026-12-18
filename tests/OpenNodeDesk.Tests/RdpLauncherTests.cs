@@ -227,4 +227,14 @@ public class RdpLauncherTests
 
         Assert.Equal(RdpLaunchDecision.Allow, RdpLauncher.CheckLaunch(asset, t0.AddMinutes(6)));
     }
+
+    [Fact]
+    public void GenerateRdpContent_DisablesAutoReconnectAndNetworkAutodetect()
+    {
+        var content = RdpLauncher.GenerateRdpContent(SampleAsset());
+
+        Assert.Contains("autoreconnection enabled:i:0", content);
+        Assert.Contains("networkautodetect:i:0", content);
+        Assert.Contains("bandwidthautodetect:i:0", content);
+    }
 }
