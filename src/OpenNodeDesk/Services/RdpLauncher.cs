@@ -203,6 +203,49 @@ public static class RdpLauncher
         return tempFilePath;
     }
 
+    /// <summary>
+    /// 清理 %TEMP%\OpenNodeDesk 下历史残留的临时 .rdp 目录/文件。
+    /// 只删除超过保留期的旧条目，避免影响仍在运行的 mstsc；每次连接都会新建 GUID 子目录，旧条目不会再被使用。
+    /// </summary>
+    public static int CleanupTempRdpFiles(string? rootDirectory = null, TimeSpan? maxAge = null)
+    {
+        var root = rootDirectory ?? Path.Combine(Path.GetTempPath(), "OpenNodeDesk");
+        if (!Directory.Exists(root))
+        {
+            return 0;
+        }
+
+        var cutoff = DateTime.UtcNow - (maxAge ?? TimeSpan.FromHours(24));
+        var removed = 0;
+        foreach (var entry in Directory.EnumerateFileSystemEntries(root))
+        {
+            try
+            {
+                var isDirectory = Directory.Exists(entry);
+                var lastWrite = isDirectory ? Directory.GetLastWriteTimeUtc(entry) : File.GetLastWriteTimeUtc(entry);
+                if (lastWrite > cutoff)
+                {
+                    continue;
+                }
+
+                if (isDirectory)
+                {
+                    Directory.Delete(entry, recursive: true);
+                }
+                else
+                {
+                    File.Delete(entry);
+                }
+                removed++;
+            }
+            catch
+            {
+                // 条目可能仍被 mstsc 占用或无权限，跳过即可
+            }
+        }
+        return removed;
+    }
+
     public static Process? Launch(ServerAsset asset, out string tempFilePath, ConnectionTemplate? template = null, string? password = null)
     {
         tempFilePath = CreateTempRdpFile(asset, template, password);

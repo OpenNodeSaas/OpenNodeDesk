@@ -237,4 +237,36 @@ public class RdpLauncherTests
         Assert.Contains("networkautodetect:i:0", content);
         Assert.Contains("bandwidthautodetect:i:0", content);
     }
+
+    [Fact]
+    public void CleanupTempRdpFiles_RemovesStaleEntries_KeepsRecent()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "OpenNodeDeskTests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var oldDir = Path.Combine(root, "old");
+            Directory.CreateDirectory(oldDir);
+            File.WriteAllText(Path.Combine(oldDir, "a.rdp"), "x");
+            Directory.SetLastWriteTimeUtc(oldDir, DateTime.UtcNow.AddDays(-3));
+
+            var recentDir = Path.Combine(root, "recent");
+            Directory.CreateDirectory(recentDir);
+            File.WriteAllText(Path.Combine(recentDir, "b.rdp"), "x");
+
+            var oldFile = Path.Combine(root, "legacy.rdp");
+            File.WriteAllText(oldFile, "x");
+            File.SetLastWriteTimeUtc(oldFile, DateTime.UtcNow.AddDays(-3));
+
+            var removed = RdpLauncher.CleanupTempRdpFiles(root, TimeSpan.FromHours(24));
+
+            Assert.Equal(2, removed);
+            Assert.False(Directory.Exists(oldDir));
+            Assert.False(File.Exists(oldFile));
+            Assert.True(Directory.Exists(recentDir));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
 }

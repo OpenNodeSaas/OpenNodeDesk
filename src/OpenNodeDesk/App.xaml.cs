@@ -42,6 +42,9 @@ public partial class App : Application
         // 界面语言沿用上次选择；配置文件缺失或标记未知时回落到简体中文
         LocalizationManager.Instance.Initialize(LocalizationManager.FromTag(new AssetStore().Load().Language));
 
+        // 后台清理历史残留的临时 .rdp（只删超过 24 小时的旧目录，不影响正在使用的 mstsc）
+        _ = Task.Run(() => RdpLauncher.CleanupTempRdpFiles());
+
         // 首个实例监听"再次启动"信号，收到后激活自己的主窗口
         _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
         _activateWait = ThreadPool.RegisterWaitForSingleObject(

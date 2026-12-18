@@ -9,8 +9,11 @@ public sealed class ReachabilityProbe
     /// <summary>周期探测的最小间隔（分钟，10 分钟 = 600 秒）：过于频繁会被目标网络拉黑。</summary>
     public const int MinIntervalMinutes = 10;
 
-    /// <summary>探测失败后的重试等待时间（毫秒），用于避开目标刚启动/网络抖动导致的单次误判。</summary>
-    public const int RetryDelayMs = 2000;
+    /// <summary>
+    /// 探测失败（仅超时）后的重试等待时间（毫秒）。
+    /// 与 RDP 登录失败重试的 2–3 秒特征错开，便于在目标机日志中区分探测与登录。
+    /// </summary>
+    public const int RetryDelayMs = 5000;
 
     private Timer? _probeTimer;
     private readonly SemaphoreSlim _batchSemaphore;
@@ -31,6 +34,7 @@ public sealed class ReachabilityProbe
         for (var attempt = 0; ; attempt++)
         {
             var stopwatch = Stopwatch.StartNew();
+            var timedOut = false;
             try
             {
                 using var tcpClient = new TcpClient();
@@ -45,13 +49,15 @@ public sealed class ReachabilityProbe
                     stopwatch.Stop();
                     return (int)stopwatch.ElapsedMilliseconds;
                 }
+                timedOut = true;
             }
             catch
             {
-                // Timeout or connection failure: fall through to retry or return offline
+                // 连接被拒绝/主机不可达等确定性失败直接判离线；重试只用于超时场景
+                return null;
             }
 
-            if (attempt >= retryCount)
+            if (!timedOut || attempt >= retryCount)
             {
                 return null;
             }

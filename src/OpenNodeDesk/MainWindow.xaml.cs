@@ -1045,6 +1045,7 @@ public partial class MainWindow : Window
                 var updatedModel = ApplyRememberPassword(dlg.Asset, dlg.RememberPassword);
 
                 vm.Model = updatedModel;
+                vm.TemplateName = ResolveTemplateName(updatedModel.TemplateId);
                 vm.UpdateExpiryStatus();
                 vm.NotifyFavoriteChanged();
                 SaveAssetsToStore();
@@ -1663,7 +1664,10 @@ public partial class MainWindow : Window
         {
             var newModel = ApplyRememberPassword(dlg.Asset, dlg.RememberPassword);
 
-            var vm = new ServerAssetViewModel(newModel);
+            var vm = new ServerAssetViewModel(newModel)
+            {
+                TemplateName = ResolveTemplateName(newModel.TemplateId)
+            };
             RegisterAsset(vm);
             SaveAssetsToStore();
             ApplyFilter();
@@ -1730,6 +1734,7 @@ public partial class MainWindow : Window
                 var updatedModel = ApplyRememberPassword(dlg.Asset, dlg.RememberPassword);
 
                 vm.Model = updatedModel;
+                vm.TemplateName = ResolveTemplateName(updatedModel.TemplateId);
                 vm.UpdateExpiryStatus();
                 SaveAssetsToStore();
                 ApplyFilter();
@@ -1875,12 +1880,16 @@ public partial class MainWindow : Window
 
                     // 覆盖：保留现有 Id（维持引用与列表位置），替换其余字段
                     existing.Model = model with { Id = existing.Id };
+                    existing.TemplateName = ResolveTemplateName(model.TemplateId);
                     existing.NotifyAllChanged();
                     overwritten++;
                 }
                 else
                 {
-                    var vm = new ServerAssetViewModel(model);
+                    var vm = new ServerAssetViewModel(model)
+                    {
+                        TemplateName = ResolveTemplateName(model.TemplateId)
+                    };
                     RegisterAsset(vm);
                     index[key] = vm;
                     added++;

@@ -45,6 +45,8 @@ jobs:
         run: dotnet test -c Release --nologo
 
       - name: Publish packages
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: pwsh -File scripts/publish.ps1
 
       - name: Upload packages to R2

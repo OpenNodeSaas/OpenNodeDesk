@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using OpenNodeDesk.Services;
 using VirtualTerminal;
+using VirtualTerminal.Buffer;
 using VirtualTerminal.Extensions;
 
 namespace OpenNodeDesk.Controls
@@ -126,9 +127,14 @@ namespace OpenNodeDesk.Controls
 
             PreviewMouseWheel += (s, e) =>
             {
-                if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
-                ChangeFontSize(e.Delta > 0 ? 1 : -1);
-                e.Handled = true;
+                if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+                {
+                    ChangeFontSize(e.Delta > 0 ? 1 : -1);
+                    e.Handled = true;
+                    return;
+                }
+
+                if (TrySendWheelAsArrows(e.Delta)) e.Handled = true;
             };
 
             ApplyScheme();
@@ -244,6 +250,41 @@ namespace OpenNodeDesk.Controls
         private void PasteFromClipboard()
         {
             try { TerminalControl.PasteCommand.Execute(null, _terminal); } catch { }
+        }
+
+        /// <summary>
+        /// nano / vim / less 等全屏 TUI 运行在备用屏幕上，而库的回滚缓冲区只由主屏幕填充；
+        /// 应用未开启鼠标上报时，滚轮既滚不动回滚也无法转发给应用。
+        /// 这里按 xterm 的 alternateScroll 行为把滚轮转成上下方向键，由应用自己滚动视图。
+        /// 应用已开启鼠标上报（如 htop 或 nano 的 set mouse）时交给库转发。
+        /// </summary>
+        private bool TrySendWheelAsArrows(int delta)
+        {
+            if (delta == 0 || !_terminal.IsMouseOver) return false;
+            try
+            {
+                var session = _terminal.Session;
+                if (session == null || !session.Buffer.IsAlternate) return false;
+                if (session.Decoder is not TerminalDecoder decoder) return false;
+
+                TerminalModes modes = decoder.State.Modes;
+                if (modes.MouseTracking != MouseTrackingMode.Off) return false;
+
+                string up = modes.ApplicationCursorKeys ? "\u001bOA" : "\u001b[A";
+                string down = modes.ApplicationCursorKeys ? "\u001bOB" : "\u001b[B";
+                string key = delta > 0 ? up : down;
+
+                // 每个滚轮刻度滚 3 行，与常见终端一致
+                int count = Math.Max(1, Math.Abs(delta) / 120) * 3;
+                var sb = new System.Text.StringBuilder(key.Length * count);
+                for (int i = 0; i < count; i++) sb.Append(key);
+                session.Append(sb.ToString());
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private void Send(string text, KeyEventArgs e)
