@@ -520,7 +520,8 @@ public class AssetStoreTests
             Assert.Equal(10, store.Load().ProbeIntervalMinutes);
 
             File.WriteAllText(tempFile, "{\"Version\":1,\"Assets\":[],\"Templates\":[],\"ExpiryLeadDays\":30}");
-            Assert.Equal(10, store.Load().ProbeIntervalMinutes);
+            // 默认关闭自动探测（0），避免频繁建连被服务器防火墙/安全组拉黑
+            Assert.Equal(0, store.Load().ProbeIntervalMinutes);
         }
         finally
         {

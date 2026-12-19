@@ -15,6 +15,12 @@ public sealed class ReachabilityProbe
     /// </summary>
     public const int RetryDelayMs = 5000;
 
+    /// <summary>
+    /// 单次连接超时（毫秒）。经网络层端口转发/中继的慢链路，TCP 握手可能要数秒，
+    /// 3 秒会把这些实际可用的服务器误判为离线，故放宽到 8 秒。
+    /// </summary>
+    public const int DefaultTimeoutMs = 8000;
+
     private Timer? _probeTimer;
     private readonly SemaphoreSlim _batchSemaphore;
     public event EventHandler<List<ServerAsset>>? ProbeCompleted;
@@ -24,7 +30,7 @@ public sealed class ReachabilityProbe
         _batchSemaphore = new SemaphoreSlim(maxConcurrency > 0 ? maxConcurrency : 10);
     }
 
-    public async Task<int?> ProbeSingleAsync(string host, int port, int timeoutMs = 3000, CancellationToken cancellationToken = default, int retryCount = 0)
+    public async Task<int?> ProbeSingleAsync(string host, int port, int timeoutMs = DefaultTimeoutMs, CancellationToken cancellationToken = default, int retryCount = 0)
     {
         if (string.IsNullOrWhiteSpace(host) || port <= 0 || port > 65535)
         {
@@ -73,7 +79,7 @@ public sealed class ReachabilityProbe
         }
     }
 
-    public async Task<Dictionary<Guid, int?>> ProbeBatchAsync(IEnumerable<ServerAsset> assets, int timeoutMs = 3000, CancellationToken cancellationToken = default, int retryCount = 0)
+    public async Task<Dictionary<Guid, int?>> ProbeBatchAsync(IEnumerable<ServerAsset> assets, int timeoutMs = DefaultTimeoutMs, CancellationToken cancellationToken = default, int retryCount = 0)
     {
         var results = new Dictionary<Guid, int?>();
         var assetList = assets?.ToList() ?? [];
@@ -103,7 +109,7 @@ public sealed class ReachabilityProbe
         return results;
     }
 
-    public void StartPeriodicProbe(int intervalMinutes, IEnumerable<ServerAsset> assets, AssetStore? assetStore = null, int timeoutMs = 3000)
+    public void StartPeriodicProbe(int intervalMinutes, IEnumerable<ServerAsset> assets, AssetStore? assetStore = null, int timeoutMs = DefaultTimeoutMs)
     {
         StopPeriodicProbe();
 

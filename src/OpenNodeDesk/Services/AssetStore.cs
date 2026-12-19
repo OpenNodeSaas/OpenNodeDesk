@@ -54,8 +54,9 @@ public sealed record AssetStoreData
     // 口令与恢复口令都失效时，是否允许在锁定界面清空本地数据（由用户在设置页选择）
     public bool ProtectionAllowDataWipe { get; init; } = true;
 
-    // 定时探测间隔（分钟，10 分钟 = 600 秒）：0 表示关闭，有效值 >= 10；默认 10
-    public int ProbeIntervalMinutes { get; init; } = 10;
+    // 定时探测间隔（分钟，10 分钟 = 600 秒）：0 表示关闭（默认）；有效值 >= 10
+    // 默认关闭自动探测，避免对部分服务器频繁建连被防火墙/安全组拉黑；需要时在设置里手动开启
+    public int ProbeIntervalMinutes { get; init; }
 }
 
 public sealed class AssetStore

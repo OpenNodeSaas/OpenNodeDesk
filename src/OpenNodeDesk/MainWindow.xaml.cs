@@ -1260,7 +1260,7 @@ public partial class MainWindow : Window
 
         foreach (var vm in targets) vm.SetStatus(AssetStatusKind.Probing);
 
-        var latencies = await _probe.ProbeBatchAsync(targets.Select(vm => vm.Model), 3000, retryCount: 1);
+        var latencies = await _probe.ProbeBatchAsync(targets.Select(vm => vm.Model), ReachabilityProbe.DefaultTimeoutMs, retryCount: 1);
         var now = DateTimeOffset.UtcNow;
         foreach (var vm in targets)
         {
@@ -2176,7 +2176,7 @@ public partial class MainWindow : Window
         }
 
         var assets = _viewAssets.Select(v => v.Model).ToList();
-        var latencies = await _probe.ProbeBatchAsync(assets, 3000);
+        var latencies = await _probe.ProbeBatchAsync(assets, ReachabilityProbe.DefaultTimeoutMs);
 
         foreach (var vm in _viewAssets)
         {
