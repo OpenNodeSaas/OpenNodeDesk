@@ -352,6 +352,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // 左侧品牌下的副标题显示真实版本号（原先硬编码，容易与实际发布版本不符）
+        var appVersion = typeof(MainWindow).Assembly.GetName().Version;
+        TxtAppVersion.Text = appVersion is null ? "" : $"v{appVersion.Major}.{appVersion.Minor}.{appVersion.Build}";
+
         // 模板管理视图：关闭时回到资产中心；数据变更后刷新资产列表（资产可能引用模板）
         TemplateManagement.CloseRequested += () => NavBtnAssets_Click(this, new RoutedEventArgs());
         TemplateManagement.DataChanged += () => { LoadAssetsFromStore(); ApplyFilter(); };

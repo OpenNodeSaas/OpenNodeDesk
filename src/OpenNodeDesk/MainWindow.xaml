@@ -98,7 +98,7 @@
                         <Image Source="Assets/logo.png" Width="32" Height="32" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                         <StackPanel x:Name="PanelLogoText" Margin="10,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="OpenNodeDesk" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource AppForeground}"/>
-                            <TextBlock Text="RemoteOps v2.0" FontSize="10" Foreground="{DynamicResource MutedForeground}"/>
+                            <TextBlock x:Name="TxtAppVersion" FontSize="10" Foreground="{DynamicResource MutedForeground}"/>
                         </StackPanel>
                     </StackPanel>
                     <Button x:Name="BtnToggleLeftNav" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource ModernButtonStyle}" Padding="6,4" Background="Transparent" BorderThickness="0" Click="BtnToggleLeftNav_Click">
