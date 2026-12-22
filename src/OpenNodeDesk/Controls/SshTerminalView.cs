@@ -253,10 +253,11 @@ namespace OpenNodeDesk.Controls
         }
 
         /// <summary>
-        /// nano / vim / less 等全屏 TUI 运行在备用屏幕上，而库的回滚缓冲区只由主屏幕填充；
-        /// 应用未开启鼠标上报时，滚轮既滚不动回滚也无法转发给应用。
+        /// nano / vim / less 等全屏 TUI 会占用整屏，库的回滚缓冲区只由主屏幕填充，
+        /// 全屏时滚轮既滚不动回滚也无法转发给应用。
         /// 这里按 xterm 的 alternateScroll 行为把滚轮转成上下方向键，由应用自己滚动视图。
-        /// 应用已开启鼠标上报（如 htop 或 nano 的 set mouse）时交给库转发。
+        /// 应用已开启鼠标上报（如 htop 或 nano 的 set mouse）时交给库转发；
+        /// 主屏幕且回滚缓冲还有历史内容时，也让库滚动本地回滚。
         /// </summary>
         private bool TrySendWheelAsArrows(int delta)
         {
@@ -264,11 +265,14 @@ namespace OpenNodeDesk.Controls
             try
             {
                 var session = _terminal.Session;
-                if (session == null || !session.Buffer.IsAlternate) return false;
-                if (session.Decoder is not TerminalDecoder decoder) return false;
+                if (session == null || session.Decoder is not TerminalDecoder decoder) return false;
 
+                // 应用开启了鼠标上报时，滚轮交给库转发给应用
                 TerminalModes modes = decoder.State.Modes;
                 if (modes.MouseTracking != MouseTrackingMode.Off) return false;
+
+                // 主屏幕且回滚缓冲里还有历史内容时，交给控件滚动本地回滚
+                if (!session.Buffer.IsAlternate && session.Buffer.ScrollbackCount > 0) return false;
 
                 string up = modes.ApplicationCursorKeys ? "\u001bOA" : "\u001b[A";
                 string down = modes.ApplicationCursorKeys ? "\u001bOB" : "\u001b[B";

@@ -596,9 +596,6 @@
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Text="{DynamicResource {x:Static local:MainWindow.ResSettingProbeInterval}}" FontWeight="SemiBold" Margin="0,0,0,4" Foreground="{DynamicResource AppForeground}"/>
-                        <TextBox x:Name="TxtProbeInterval" Text="0" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,0,16" TextChanged="TxtProbeInterval_TextChanged"/>
-
                         <CheckBox x:Name="ChkRememberPassword" Content="{DynamicResource {x:Static local:MainWindow.ResSettingRememberPassword}}" FontWeight="SemiBold" Margin="0,0,0,4" Foreground="{DynamicResource AppForeground}" Checked="ChkRememberPassword_Changed" Unchecked="ChkRememberPassword_Changed"/>
                         <TextBlock Text="{DynamicResource {x:Static local:MainWindow.ResSettingRememberPasswordHint}}" FontSize="11" Foreground="{DynamicResource MutedForeground}" TextWrapping="Wrap" Margin="0,0,0,16"/>
                     </StackPanel>

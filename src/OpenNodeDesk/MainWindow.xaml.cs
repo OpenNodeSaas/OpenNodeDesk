@@ -205,8 +205,6 @@ public partial class MainWindow : Window
     private bool _isGridView;
     private bool _rememberPassword;
     private bool _suppressRememberToggle;
-    /// <summary>程序化回填探测间隔时抑制 TextChanged 重复启动。</summary>
-    private bool _suppressProbeIntervalChange;
     private string _assetApiUrl = "";
     /// <summary>外装 VNC 客户端路径与启动参数模板（留空即按常见安装位置自动探测）。</summary>
     private string _vncViewerPath = "";
@@ -317,7 +315,6 @@ public partial class MainWindow : Window
     public const string ResBtnSplitV = "Btn_SplitV";
     public const string ResBtnResetResolution = "Btn_ResetResolution";
     public const string ResSettingSshWindowSize = "Setting_SshWindowSize";
-    public const string ResSettingProbeInterval = "Setting_ProbeInterval";
     public const string ResSettingRememberPassword = "Setting_RememberPassword";
     public const string ResSettingRememberPasswordHint = "Setting_RememberPasswordHint";
     public const string ResStatusReady = "Status_Ready";
@@ -399,7 +396,6 @@ public partial class MainWindow : Window
         };
 
         LoadAssetsFromStore();
-        _ = RunStartupOfflineProbeAsync();
         UpdateNavSelection();
         StartProtectionIdleTimer();
         if (_protectionEnabled) EnterLock();
@@ -523,8 +519,6 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        // 周期探测定时器持有资产列表与存储的闭包，窗口关闭时显式停掉，避免其继续占用线程与内存
-        _probe.StopPeriodicProbe();
         _protectionIdleTimer?.Stop();
         base.OnClosed(e);
     }
@@ -1240,39 +1234,6 @@ public partial class MainWindow : Window
 
         // 与最新存储保持一致的列展示偏好
         ApplyAssetListPreferences();
-
-        // 恢复持久化的定时探测间隔，并据此启动周期探测
-        _suppressProbeIntervalChange = true;
-        TxtProbeInterval.Text = data.ProbeIntervalMinutes.ToString();
-        _suppressProbeIntervalChange = false;
-        if (data.ProbeIntervalMinutes >= ReachabilityProbe.MinIntervalMinutes)
-        {
-            _probe.StartPeriodicProbe(data.ProbeIntervalMinutes, _allAssets.Select(a => a.Model), _assetStore);
-        }
-    }
-
-    /// <summary>启动后延迟对上次显示离线的资产补探测一次，避免刚打开时长时间停留在旧的离线状态。</summary>
-    private async Task RunStartupOfflineProbeAsync()
-    {
-        await Task.Delay(TimeSpan.FromSeconds(3));
-
-        // 0 表示仅关闭自动定时探测，此时不做自动补探测
-        if (_assetStore.Load().ProbeIntervalMinutes < ReachabilityProbe.MinIntervalMinutes) return;
-
-        var targets = _allAssets.Where(vm => vm.Model.LastProbeReachable == false).ToList();
-        if (targets.Count == 0) return;
-
-        foreach (var vm in targets) vm.SetStatus(AssetStatusKind.Probing);
-
-        var latencies = await _probe.ProbeBatchAsync(targets.Select(vm => vm.Model), ReachabilityProbe.DefaultTimeoutMs, retryCount: 1);
-        var now = DateTimeOffset.UtcNow;
-        foreach (var vm in targets)
-        {
-            if (!latencies.TryGetValue(vm.Id, out var latency)) continue;
-            vm.Model = vm.Model with { LastProbeAt = now, LastProbeReachable = latency.HasValue };
-            vm.SetStatus(latency.HasValue ? AssetStatusKind.Online : AssetStatusKind.Offline);
-        }
-        SaveAssetsToStore();
     }
 
     /// <summary>把资产加入列表并订阅其选中状态变化，用于实时刷新计数与表头三态。</summary>
@@ -1334,6 +1295,19 @@ public partial class MainWindow : Window
 
     private void SaveAssetsToStore()
     {
+        // 入口多样（CSV/Excel 导入、云同步、新增/编辑），统一在落盘前把仅在内存中的明文密码加密保存，
+        // 否则重启后明文丢失，会出现“首次能登录、第二次又要输密码”。
+        if (_rememberPassword)
+        {
+            foreach (var vm in _allAssets)
+            {
+                if (string.IsNullOrEmpty(vm.Model.EncryptedPassword) && !string.IsNullOrEmpty(vm.Model.Password))
+                {
+                    vm.Model = vm.Model with { EncryptedPassword = CredentialProtector.Protect(vm.Model.Password) };
+                }
+            }
+        }
+
         var storeData = _assetStore.Load();
         var models = _allAssets.Select(vm => vm.Model).ToList();
         _assetStore.Save(storeData with
@@ -1883,7 +1857,13 @@ public partial class MainWindow : Window
                     }
 
                     // 覆盖：保留现有 Id（维持引用与列表位置），替换其余字段
-                    existing.Model = model with { Id = existing.Id };
+                    var merged = model with { Id = existing.Id };
+                    // 导入行未带密码时保留原有已保存的密码密文，避免覆盖导入把密码冲掉（导出默认不含密码列）
+                    if (string.IsNullOrEmpty(merged.EncryptedPassword) && !string.IsNullOrEmpty(existing.Model.EncryptedPassword))
+                    {
+                        merged = merged with { EncryptedPassword = existing.Model.EncryptedPassword };
+                    }
+                    existing.Model = merged;
                     existing.TemplateName = ResolveTemplateName(model.TemplateId);
                     existing.NotifyAllChanged();
                     overwritten++;
@@ -2203,28 +2183,6 @@ public partial class MainWindow : Window
         BtnProbe.IsEnabled = true;
         BtnBatchProbe.IsEnabled = true;
         TxtStatusBarInfo.Text = L10n["Status_ProbeDone"];
-    }
-
-    private void TxtProbeInterval_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (_suppressProbeIntervalChange) return;
-        if (_probe == null) return;
-
-        // 低于最小间隔视为不启用，避免过于频繁的探测被目标网络拉黑
-        var parsed = int.TryParse(TxtProbeInterval.Text.Trim(), out var minutes);
-        if (parsed && minutes >= ReachabilityProbe.MinIntervalMinutes)
-        {
-            _probe.StartPeriodicProbe(minutes, _allAssets.Select(a => a.Model), _assetStore);
-            _assetStore.Save(_assetStore.Load() with { ProbeIntervalMinutes = minutes });
-        }
-        else
-        {
-            _probe.StopPeriodicProbe();
-            if (parsed && minutes == 0)
-            {
-                _assetStore.Save(_assetStore.Load() with { ProbeIntervalMinutes = 0 });
-            }
-        }
     }
 
     private void ChkRememberPassword_Changed(object sender, RoutedEventArgs e)

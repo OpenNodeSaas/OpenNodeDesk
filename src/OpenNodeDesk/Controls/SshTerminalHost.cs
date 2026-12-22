@@ -143,6 +143,20 @@ public sealed class SshTerminalHost : Border
                 _session = session;
                 _jumpConnection = jumpConnection;
                 _terminal.Terminal.Session = session;
+
+                // 终端固定按 UTF-8 解码，但默认字体 Consolas 没有中文字形，
+                // 库按字形精确渲染、不做自动回退，中文会显示成方块或乱码；
+                // 这里补上 CJK/emoji 回退字体（修改的是控件自身的 Options 实例）。
+                if (session.Decoder is TerminalDecoder terminalDecoder)
+                {
+                    terminalDecoder.Options.FontFallback = new[] { "Microsoft YaHei UI", "NSimSun", "Segoe UI Emoji" };
+
+                    // 改 Options 不会自动重建字形缓存，改一次字号再改回来以触发渲染器重配
+                    double fontSize = _terminal.Terminal.FontSize;
+                    _terminal.Terminal.FontSize = fontSize + 0.1;
+                    _terminal.Terminal.FontSize = fontSize;
+                }
+
                 _terminal.SetStatus(L10n["Status_Connected"]);
                 _messageBar.Visibility = Visibility.Collapsed;
                 _terminal.FocusTerminal();
