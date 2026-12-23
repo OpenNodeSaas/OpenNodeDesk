@@ -34,7 +34,7 @@ public class RemoteOpsServiceTests
     public async Task TestReachabilityProbeInvalidHost()
     {
         var probe = new ReachabilityProbe(2);
-        var latency = await probe.ProbeSingleAsync("invalid-host-nonexistent-xyz", 3389, 500);
+        var latency = await probe.ProbeSingleAsync("invalid-host-nonexistent-xyz", 3389, "rdp", 500);
         Assert.Null(latency);
     }
 

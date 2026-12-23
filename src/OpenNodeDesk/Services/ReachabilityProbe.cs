@@ -30,7 +30,26 @@ public sealed class ReachabilityProbe
         _batchSemaphore = new SemaphoreSlim(maxConcurrency > 0 ? maxConcurrency : 10);
     }
 
-    public async Task<int?> ProbeSingleAsync(string host, int port, int timeoutMs = DefaultTimeoutMs, CancellationToken cancellationToken = default, int retryCount = 0)
+    /// <summary>
+    /// 与 mstsc 首个数据包完全一致的 X.224 连接请求（带 RDP 协商请求，声明 SSL/HYBRID/HYBRID_EX）。
+    /// 用它探测，流量外观就是正常 RDP 客户端建连握手；
+    /// 而「只连上端口就断」的裸 TCP 连接会被安全组/IPS 判为端口扫描或 RDP 爆破探测，从而拉黑来源 IP。
+    /// </summary>
+    private static readonly byte[] RdpX224ConnectionRequest =
+    [
+        0x03, 0x00, 0x00, 0x13,                         // TPKT：version 3，包总长 19
+        0x0E, 0xE0, 0x00, 0x00, 0x00, 0x00, 0x00,       // X.224 CR：LI=14，CDT=0xE0
+        0x01, 0x00, 0x08, 0x00, 0x0B, 0x00, 0x00, 0x00  // RDP 协商请求：type=1，请求协议 0x0B
+    ];
+
+    /// <summary>RDP 探测收尾用的 X.224 断开请求，模拟正常客户端的优雅断开。</summary>
+    private static readonly byte[] RdpX224DisconnectRequest =
+    [
+        0x03, 0x00, 0x00, 0x0B,                         // TPKT：包总长 11
+        0x06, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00        // X.224 DR：LI=6，CDT=0x80
+    ];
+
+    public async Task<int?> ProbeSingleAsync(string host, int port, string? protocol, int timeoutMs = DefaultTimeoutMs, CancellationToken cancellationToken = default, int retryCount = 0)
     {
         if (string.IsNullOrWhiteSpace(host) || port <= 0 || port > 65535)
         {
@@ -48,18 +67,26 @@ public sealed class ReachabilityProbe
                 var delayTask = Task.Delay(timeoutMs, cancellationToken);
 
                 var completedTask = await Task.WhenAny(connectTask, delayTask).ConfigureAwait(false);
-                if (completedTask != delayTask)
+                if (completedTask == delayTask)
+                {
+                    timedOut = true;
+                }
+                else
                 {
                     // Await connectTask to throw if connection failed
                     await connectTask.ConfigureAwait(false);
                     stopwatch.Stop();
-                    return (int)stopwatch.ElapsedMilliseconds;
+
+                    // TCP 已连通后继续做协议级握手校验：确认对端确实是对应服务，
+                    // 同时让探测流量与真实客户端一致，避免被判为扫描探测。
+                    return await VerifyProtocolAsync(tcpClient, protocol, timeoutMs, cancellationToken).ConfigureAwait(false)
+                        ? (int)stopwatch.ElapsedMilliseconds
+                        : null;
                 }
-                timedOut = true;
             }
             catch
             {
-                // 连接被拒绝/主机不可达等确定性失败直接判离线；重试只用于超时场景
+                // 连接被拒绝/主机不可达/协议不符等确定性失败直接判离线；重试只用于超时场景
                 return null;
             }
 
@@ -79,6 +106,73 @@ public sealed class ReachabilityProbe
         }
     }
 
+    /// <summary>
+    /// 按协议确认对端是目标服务，而非仅端口开着：
+    /// rdp → 发 X.224 协商请求并校验连接确认；ssh → 校验标识串；vnc → 校验 RFB 版本串；其它协议 → 连通即可。
+    /// </summary>
+    private static async Task<bool> VerifyProtocolAsync(TcpClient tcpClient, string? protocol, int timeoutMs, CancellationToken cancellationToken)
+    {
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(timeoutMs);
+        var token = timeoutCts.Token;
+        var stream = tcpClient.GetStream();
+
+        switch ((protocol ?? "").Trim().ToLowerInvariant())
+        {
+            case "rdp":
+            {
+                await stream.WriteAsync(RdpX224ConnectionRequest, token).ConfigureAwait(false);
+                var buffer = new byte[64];
+                var read = await ReadAtLeastAsync(stream, buffer, 11, token).ConfigureAwait(false);
+                // 期望 X.224 连接确认：TPKT=0x03，CDT=0xD0（位于偏移 5）
+                var confirmed = read >= 11 && buffer[0] == 0x03 && buffer[5] == 0xD0;
+                if (confirmed)
+                {
+                    try
+                    {
+                        await stream.WriteAsync(RdpX224DisconnectRequest, token).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // 断开包尽力而为，发送失败不影响可达判定
+                    }
+                }
+                return confirmed;
+            }
+            case "ssh":
+            {
+                var buffer = new byte[64];
+                var read = await ReadAtLeastAsync(stream, buffer, 4, token).ConfigureAwait(false);
+                return read >= 4 && buffer[0] == (byte)'S' && buffer[1] == (byte)'S'
+                    && buffer[2] == (byte)'H' && buffer[3] == (byte)'-';
+            }
+            case "vnc":
+            {
+                var buffer = new byte[64];
+                var read = await ReadAtLeastAsync(stream, buffer, 4, token).ConfigureAwait(false);
+                return read >= 4 && buffer[0] == (byte)'R' && buffer[1] == (byte)'F' && buffer[2] == (byte)'B';
+            }
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>从流中至少读取 minBytes 个字节；对端提前关闭时返回实际读到的字节数。</summary>
+    private static async Task<int> ReadAtLeastAsync(NetworkStream stream, byte[] buffer, int minBytes, CancellationToken token)
+    {
+        var total = 0;
+        while (total < minBytes)
+        {
+            var read = await stream.ReadAsync(buffer.AsMemory(total, buffer.Length - total), token).ConfigureAwait(false);
+            if (read <= 0)
+            {
+                break;
+            }
+            total += read;
+        }
+        return total;
+    }
+
     public async Task<Dictionary<Guid, int?>> ProbeBatchAsync(IEnumerable<ServerAsset> assets, int timeoutMs = DefaultTimeoutMs, CancellationToken cancellationToken = default, int retryCount = 0)
     {
         var results = new Dictionary<Guid, int?>();
@@ -93,7 +187,7 @@ public sealed class ReachabilityProbe
             await _batchSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                var latency = await ProbeSingleAsync(asset.Host, asset.Port, timeoutMs, cancellationToken, retryCount).ConfigureAwait(false);
+                var latency = await ProbeSingleAsync(asset.Host, asset.Port, asset.Protocol, timeoutMs, cancellationToken, retryCount).ConfigureAwait(false);
                 lock (results)
                 {
                     results[asset.Id] = latency;
