@@ -10,7 +10,7 @@
     <AssemblyName>OpenNodeDesk</AssemblyName>
     <RootNamespace>OpenNodeDesk</RootNamespace>
     <!-- 默认版本号：发布流水线会按 tag 通过 -p:Version 覆盖 -->
-    <Version>2.9.10</Version>
+    <Version>2.9.11</Version>
     <Product>OpenNodeDesk</Product>
     <AssemblyTitle>OpenNodeDesk</AssemblyTitle>
     <Description>OpenNodeDesk 远程运维管理中心</Description>

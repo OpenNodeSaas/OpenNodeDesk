@@ -229,12 +229,12 @@ public class RdpLauncherTests
     }
 
     [Fact]
-    public void GenerateRdpContent_DisablesAutoReconnectAndNetworkAutodetect()
+    public void GenerateRdpContent_AutoReconnectAndNetworkAutodetectEnabled()
     {
         var content = RdpLauncher.GenerateRdpContent(SampleAsset());
 
-        Assert.Contains("autoreconnection enabled:i:0", content);
-        Assert.Contains("networkautodetect:i:0", content);
+        Assert.Contains("autoreconnection enabled:i:1", content);
+        Assert.Contains("networkautodetect:i:1", content);
         Assert.Contains("bandwidthautodetect:i:0", content);
     }
 

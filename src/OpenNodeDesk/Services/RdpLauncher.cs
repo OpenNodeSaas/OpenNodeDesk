@@ -129,9 +129,10 @@ public static class RdpLauncher
         sb.AppendLine($"desktopwidth:i:{width}");
         sb.AppendLine($"desktopheight:i:{height}");
         sb.AppendLine($"session bpp:i:{colorDepth}");
-        // 禁止 mstsc 断线后无限自动重连，并关闭周期性网络/带宽探测，避免持续访问目标服务器
-        sb.AppendLine("autoreconnection enabled:i:0");
-        sb.AppendLine("networkautodetect:i:0");
+        // 允许 mstsc 断线后自动重连：客户端到部分目标的链路（VPN/中继）偶发 TLS 握手失败，
+        // 关闭自动重连会把一次可自愈的瞬时失败变成「会话已结束」弹窗；networkautodetect 恢复默认以配合自动重连，仅关闭带宽探测降低持续访问
+        sb.AppendLine("autoreconnection enabled:i:1");
+        sb.AppendLine("networkautodetect:i:1");
         sb.AppendLine("bandwidthautodetect:i:0");
 
         // 设备重定向：显式输出所有相关键，避免 mstsc 用默认值覆盖
